@@ -1,26 +1,30 @@
 import express from "express";
-import db from "../config/db.js";
+import supabase from "../config/supabase.js";
 
 const router = express.Router();
 
-router.get("/", (req, res) => {
-  db.query("SELECT * FROM clients", (err, data) => {
-    if (err) return res.json(err);
-    res.json(data);
-  });
+router.get("/", async (req, res) => {
+  const { data, error } = await supabase
+    .from("clients")
+    .select("*");
+
+  if (error) return res.status(500).json(error);
+
+  res.json(data);
 });
 
-router.post("/", (req, res) => {
+router.post("/", async (req, res) => {
   const { company_name, contact_person, email, revenue } = req.body;
 
-  db.query(
-    "INSERT INTO clients (company_name,contact_person,email,revenue) VALUES (?,?,?,?)",
-    [company_name, contact_person, email, revenue],
-    (err) => {
-      if (err) return res.json(err);
-      res.json("Client Added");
-    }
-  );
+  const { data, error } = await supabase
+    .from("clients")
+    .insert([
+      { company_name, contact_person, email, revenue }
+    ]);
+
+  if (error) return res.status(500).json(error);
+
+  res.json({ message: "Client Added", data });
 });
 
 export default router;

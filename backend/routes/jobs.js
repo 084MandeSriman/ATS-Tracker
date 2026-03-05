@@ -1,26 +1,30 @@
 import express from "express";
-import db from "../config/db.js";
+import supabase from "../config/supabase.js";
 
 const router = express.Router();
 
-router.get("/", (req, res) => {
-  db.query("SELECT * FROM jobs", (err, data) => {
-    if (err) return res.json(err);
-    res.json(data);
-  });
+router.get("/", async (req, res) => {
+  const { data, error } = await supabase
+    .from("jobs")
+    .select("*");
+
+  if (error) return res.status(500).json(error);
+
+  res.json(data);
 });
 
-router.post("/", (req, res) => {
+router.post("/", async (req, res) => {
   const { title, status, open_positions } = req.body;
 
-  db.query(
-    "INSERT INTO jobs (title,status,open_positions) VALUES (?,?,?)",
-    [title, status, open_positions],
-    (err) => {
-      if (err) return res.json(err);
-      res.json("Job Created");
-    }
-  );
+  const { data, error } = await supabase
+    .from("jobs")
+    .insert([
+      { title, status, open_positions }
+    ]);
+
+  if (error) return res.status(500).json(error);
+
+  res.json({ message: "Job Created", data });
 });
 
 export default router;
